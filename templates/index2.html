@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<!-- Hyderabad Orders Analytics Dashboard — Updated Dataset (300 orders) -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hyderabad Orders Analytics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d0f14; --bg2: #141720; --bg3: #1c2030;
+    --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0; --muted: #6b7280;
+    --accent: #4f8ef7; --accent2: #34d399; --danger: #f87171;
+    --warn: #fbbf24; --purple: #a78bfa; --coral: #fb7185; --teal: #2dd4bf;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; line-height: 1.6; min-height: 100vh; }
+  header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 1.5rem 2rem; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; backdrop-filter: blur(12px); }
+  .logo { font-family: 'DM Serif Display', serif; font-size: 1.4rem; color: var(--text); letter-spacing: -0.02em; }
+  .logo span { color: var(--accent); }
+  .header-meta { font-size: 12px; color: var(--muted); }
+  .badge { display: inline-block; background: rgba(79,142,247,0.15); color: var(--accent); border: 1px solid rgba(79,142,247,0.3); border-radius: 20px; padding: 3px 10px; font-size: 11px; font-weight: 500; margin-left: 8px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 2rem; }
+  .section-title { font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 2.5rem 0 1rem; display: flex; align-items: center; gap: 8px; }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .kpi { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; transition: border-color 0.2s, transform 0.2s; position: relative; overflow: hidden; }
+  .kpi::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+  .kpi.blue::before { background: linear-gradient(90deg, var(--accent), transparent); }
+  .kpi.green::before { background: linear-gradient(90deg, var(--accent2), transparent); }
+  .kpi.red::before { background: linear-gradient(90deg, var(--danger), transparent); }
+  .kpi.yellow::before { background: linear-gradient(90deg, var(--warn), transparent); }
+  .kpi.purple::before { background: linear-gradient(90deg, var(--purple), transparent); }
+  .kpi.teal::before { background: linear-gradient(90deg, var(--teal), transparent); }
+  .kpi:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .kpi-label { font-size: 11px; color: var(--muted); margin-bottom: 8px; font-weight: 500; }
+  .kpi-val { font-size: 26px; font-weight: 600; color: var(--text); }
+  .kpi-val.blue { color: var(--accent); }
+  .kpi-val.green { color: var(--accent2); }
+  .kpi-val.red { color: var(--danger); }
+  .kpi-val.yellow { color: var(--warn); }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .chart-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; transition: border-color 0.2s; }
+  .chart-card:hover { border-color: var(--border2); }
+  .chart-card.full { grid-column: 1 / -1; }
+  .card-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .card-sub { font-size: 11px; color: var(--muted); margin-bottom: 1.25rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }
+  .leg { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .reason-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .reason-label { font-size: 12px; color: var(--muted); width: 240px; flex-shrink: 0; }
+  .reason-track { flex: 1; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+  .reason-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+  .reason-count { font-size: 12px; font-weight: 600; color: var(--text); width: 22px; text-align: right; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th { text-align: left; padding: 8px 12px; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+  tbody tr:hover { background: rgba(255,255,255,0.025); }
+  tbody td { padding: 9px 12px; color: var(--text); white-space: nowrap; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; }
+  .pill.delivered { background: rgba(52,211,153,0.15); color: var(--accent2); }
+  .pill.cancelled { background: rgba(248,113,113,0.15); color: var(--danger); }
+  .pill.transit { background: rgba(79,142,247,0.15); color: var(--accent); }
+  .pill.returned { background: rgba(251,191,36,0.15); color: var(--warn); }
+  .insights { background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 12px; padding: 1.25rem 1.5rem; margin-top: 1rem; }
+  .insights h4 { font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 10px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .insights ul { list-style: none; }
+  .insights ul li { font-size: 12px; color: var(--muted); padding: 4px 0; padding-left: 14px; position: relative; }
+  .insights ul li::before { content: '→'; position: absolute; left: 0; color: var(--accent); font-size: 10px; top: 5px; }
+  footer { border-top: 1px solid var(--border); padding: 1.5rem 2rem; text-align: center; font-size: 11px; color: var(--muted); margin-top: 3rem; }
+  @media (max-width: 768px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    main { padding: 1rem; } header { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Order<span>Pulse</span></div>
+  <div class="header-meta">Hyderabad, Telangana <span class="badge">Jan – Apr 2026</span></div>
+</header>
+
+<main>
+  <div class="section-title">Overview</div>
+  <div class="kpi-grid">
+    <div class="kpi blue"><div class="kpi-label">Total orders</div><div class="kpi-val blue">300</div><div class="kpi-sub">Across 18 localities</div></div>
+    <div class="kpi blue"><div class="kpi-label">Total order value</div><div class="kpi-val blue">₹17,23,033</div><div class="kpi-sub">Gross potential</div></div>
+    <div class="kpi green"><div class="kpi-label">Actual revenue</div><div class="kpi-val green">₹13,67,664</div><div class="kpi-sub">79.4% realised</div></div>
+    <div class="kpi red"><div class="kpi-label">Revenue loss</div><div class="kpi-val red">₹3,55,369</div><div class="kpi-sub">From cancellations</div></div>
+    <div class="kpi yellow"><div class="kpi-label">Cancellation rate</div><div class="kpi-val yellow">17.7%</div><div class="kpi-sub">53 of 300 orders</div></div>
+    <div class="kpi green"><div class="kpi-label">Delivered</div><div class="kpi-val green">195</div><div class="kpi-sub">65% success rate</div></div>
+    <div class="kpi blue"><div class="kpi-label">In transit</div><div class="kpi-val blue">35</div><div class="kpi-sub">Pending delivery</div></div>
+    <div class="kpi purple"><div class="kpi-label">Returned</div><div class="kpi-val" style="color:var(--purple)">17</div><div class="kpi-sub">Post-delivery return</div></div>
+  </div>
+
+  <div class="section-title">Order Distribution</div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="card-title">Order status breakdown</div>
+      <div class="card-sub">Distribution across all 300 orders</div>
+      <div class="legend">
+        <div class="leg"><span class="leg-dot" style="background:#34d399"></span>Delivered (195)</div>
+        <div class="leg"><span class="leg-dot" style="background:#f87171"></span>Cancelled (53)</div>
+        <div class="leg"><span class="leg-dot" style="background:#4f8ef7"></span>In Transit (35)</div>
+        <div class="leg"><span class="leg-dot" style="background:#fbbf24"></span>Returned (17)</div>
+      </div>
+      <div style="position:relative;width:100%;height:220px;">
+        <canvas id="statusChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="card-title">Payment method distribution</div>
+      <div class="card-sub">Preference across 300 orders</div>
+      <div class="legend">
+        <div class="leg"><span class="leg-dot" style="background:#4f8ef7"></span>UPI (134)</div>
+        <div class="leg"><span class="leg-dot" style="background:#34d399"></span>Cash on Delivery (62)</div>
+        <div class="leg"><span class="leg-dot" style="background:#a78bfa"></span>Credit Card (48)</div>
+        <div class="leg"><span class="leg-dot" style="background:#fbbf24"></span>Debit Card (32)</div>
+        <div class="leg"><span class="leg-dot" style="background:#2dd4bf"></span>Net Banking (18)</div>
+        <div class="leg"><span class="leg-dot" style="background:#fb7185"></span>Wallet (6)</div>
+      </div>
+      <div style="position:relative;width:100%;height:220px;">
+        <canvas id="paymentChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">Revenue Analysis</div>
+  <div class="chart-card full">
+    <div class="card-title">Order amount vs revenue loss by product category</div>
+    <div class="card-sub">Grouped bar comparison — hover for exact values</div>
+    <div class="legend">
+      <div class="leg"><span class="leg-dot" style="background:#4f8ef7"></span>Order amount</div>
+      <div class="leg"><span class="leg-dot" style="background:#f87171"></span>Revenue loss</div>
+    </div>
+    <div style="position:relative;width:100%;height:300px;">
+      <canvas id="categoryChart"></canvas>
+    </div>
+  </div>
+
+  <div class="section-title">Cancellation Analysis</div>
+  <div class="grid-3">
+    <div class="chart-card">
+      <div class="card-title">By customer segment</div>
+      <div class="card-sub">Cancellation rate %</div>
+      <div style="position:relative;width:100%;height:200px;"><canvas id="segmentChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="card-title">By sales channel</div>
+      <div class="card-sub">Cancellation rate %</div>
+      <div style="position:relative;width:100%;height:200px;"><canvas id="channelChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="card-title">By payment method</div>
+      <div class="card-sub">Cancellation rate %</div>
+      <div style="position:relative;width:100%;height:200px;"><canvas id="pmtCancelChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-card" style="margin-top:16px;">
+    <div class="card-title">Cancellation reasons</div>
+    <div class="card-sub">Frequency of each reason across 53 cancelled orders</div>
+    <div id="reasonBars" style="margin-top:1rem;"></div>
+  </div>
+
+  <div class="section-title">Monthly Trends</div>
+  <div class="grid-2">
+    <div class="chart-card">
+      <div class="card-title">Orders &amp; cancellations by month</div>
+      <div class="card-sub">Jan through Apr 2026</div>
+      <div class="legend">
+        <div class="leg"><span class="leg-dot" style="background:#4f8ef7"></span>Total orders</div>
+        <div class="leg"><span class="leg-dot" style="background:#f87171"></span>Cancelled</div>
+      </div>
+      <div style="position:relative;width:100%;height:220px;"><canvas id="monthChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="card-title">Revenue by month</div>
+      <div class="card-sub">Actual revenue vs revenue loss</div>
+      <div class="legend">
+        <div class="leg"><span class="leg-dot" style="background:#34d399"></span>Actual revenue</div>
+        <div class="leg"><span class="leg-dot" style="background:#f87171"></span>Revenue loss</div>
+      </div>
+      <div style="position:relative;width:100%;height:220px;"><canvas id="monthRevChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-title">Locality Insights</div>
+  <div class="chart-card full">
+    <div class="card-title">Orders by locality</div>
+    <div class="card-sub">All 18 Hyderabad localities — Jan to Apr 2026</div>
+    <div style="position:relative;width:100%;height:380px;">
+      <canvas id="localityChart"></canvas>
+    </div>
+  </div>
+
+  <div class="section-title">Order Details</div>
+  <div class="chart-card full">
+    <div class="card-title">All orders — raw data</div>
+    <div class="card-sub">300 orders from Hyderabad, Jan–Apr 2026</div>
+    <div class="table-wrap" style="margin-top:1rem;">
+      <table>
+        <thead>
+          <tr>
+            <th>Order ID</th><th>Date</th><th>Locality</th><th>Channel</th>
+            <th>Segment</th><th>Category</th><th>Payment</th>
+            <th>Amount (₹)</th><th>Status</th><th>Cancellation Reason</th>
+          </tr>
+        </thead>
+        <tbody id="orderTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section-title">Key Insights</div>
+  <div class="insights">
+    <h4>Analysis Summary</h4>
+    <ul>
+      <li>17.7% cancellation rate (53/300 orders) caused ₹3,55,369 revenue loss — 20.6% of total potential.</li>
+      <li>Premium segment has the highest cancellation rate at 20%, slightly ahead of Corporate (17.4%) and Regular (17.2%).</li>
+      <li>Electronics (₹1,56,511) and Appliances (₹79,036) account for the largest revenue losses by category.</li>
+      <li>UPI dominates payment (44.7% of orders) with a 17.2% cancellation rate; Debit Card leads cancellations at 21.9%.</li>
+      <li>Website channel has the highest cancellation rate (18.3%) vs App (17.3%) and Marketplace (18.0%).</li>
+      <li>Top cancellation reasons: Payment issue (8), Address not serviceable (7), Price found lower elsewhere & Out of stock (6 each).</li>
+      <li>March had the most orders (87) and highest revenue loss (₹1,39,207) while April had the fewest orders (51).</li>
+      <li>Secunderabad and Manikonda lead with 22 orders each; 18 localities active across the dataset.</li>
+    </ul>
+  </div>
+
+  <div class="section-title">Order Cancellation Predictor</div>
+  <div class="chart-card full" style="margin-bottom:2rem;">
+    <div class="card-title">Predict if an order will be cancelled</div>
+    <div class="card-sub">Random Forest model · 92% accuracy · ROC-AUC 0.97 · Fill in order details and click Predict</div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:1.25rem;">
+
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">Pincode</label>
+        <input id="f_pincode" type="number" value="500003" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;">
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">Order Amount (₹)</label>
+        <input id="f_order_amount" type="number" value="5000" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;">
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">Discount %</label>
+        <input id="f_discount_percent" type="number" value="10" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;">
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">Promised Delivery Days</label>
+        <input id="f_promised_delivery_days" type="number" value="3" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;">
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">Actual Delivery Days <span style="color:var(--muted);font-size:10px;">(-1 if pending)</span></label>
+        <input id="f_actual_delivery_days" type="number" value="-1" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;">
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">Delivery Delay Days <span style="color:var(--muted);font-size:10px;">(-1 if pending)</span></label>
+        <input id="f_delivery_delay_days" type="number" value="-1" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;">
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">Order Month (1–12)</label>
+        <input id="f_order_month" type="number" min="1" max="12" value="3" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;">
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">Order Day (1–31)</label>
+        <input id="f_order_day" type="number" min="1" max="31" value="15" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;">
+      </div>
+
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">Sales Channel</label>
+        <select id="f_sales_channel" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;">
+          <option value="App">App</option>
+          <option value="Website">Website</option>
+          <option value="Marketplace">Marketplace</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">Customer Segment</label>
+        <select id="f_customer_segment" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;">
+          <option value="New">New</option>
+          <option value="Regular">Regular</option>
+          <option value="Premium">Premium</option>
+          <option value="Corporate">Corporate</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">Product Category</label>
+        <select id="f_product_category" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;">
+          <option value="Electronics">Electronics</option>
+          <option value="Appliances">Appliances</option>
+          <option value="Home & Kitchen">Home &amp; Kitchen</option>
+          <option value="Beauty & Personal Care">Beauty &amp; Personal Care</option>
+          <option value="Fashion">Fashion</option>
+          <option value="Baby Care">Baby Care</option>
+          <option value="Mobile Accessories">Mobile Accessories</option>
+          <option value="Pharmacy">Pharmacy</option>
+          <option value="Books">Books</option>
+          <option value="Groceries">Groceries</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">Payment Method</label>
+        <select id="f_payment_method" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;">
+          <option value="UPI">UPI</option>
+          <option value="Cash on Delivery">Cash on Delivery</option>
+          <option value="Credit Card">Credit Card</option>
+          <option value="Debit Card">Debit Card</option>
+          <option value="Net Banking">Net Banking</option>
+          <option value="Wallet">Wallet</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">Locality</label>
+        <select id="f_locality" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;">
+          <option>Ameerpet</option><option>Banjara Hills</option><option>Begumpet</option>
+          <option>Dilsukhnagar</option><option>Financial District</option><option>Gachibowli</option>
+          <option>HITEC City</option><option>Jubilee Hills</option><option>Kondapur</option>
+          <option>Kukatpally</option><option>LB Nagar</option><option>Madhapur</option>
+          <option>Manikonda</option><option>Miyapur</option><option>Nallagandla</option>
+          <option>Narsingi</option><option selected>Secunderabad</option><option>Uppal</option>
+        </select>
+      </div>
+    </div>
+
+    <button onclick="runPredict()" style="margin-top:1.5rem;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:10px 28px;font-size:14px;font-weight:600;cursor:pointer;transition:opacity 0.2s;">
+      ⚡ Predict
+    </button>
+
+    <div id="predResult" style="margin-top:1.25rem;display:none;"></div>
+  </div>
+
+  <script>
+  async function runPredict() {
+    const payload = {
+      pincode:                parseInt(document.getElementById('f_pincode').value),
+      order_amount:           parseFloat(document.getElementById('f_order_amount').value),
+      discount_percent:       parseInt(document.getElementById('f_discount_percent').value),
+      promised_delivery_days: parseInt(document.getElementById('f_promised_delivery_days').value),
+      actual_delivery_days:   parseInt(document.getElementById('f_actual_delivery_days').value),
+      delivery_delay_days:    parseInt(document.getElementById('f_delivery_delay_days').value),
+      order_month:            parseInt(document.getElementById('f_order_month').value),
+      order_day:              parseInt(document.getElementById('f_order_day').value),
+      sales_channel:          document.getElementById('f_sales_channel').value,
+      customer_segment:       document.getElementById('f_customer_segment').value,
+      product_category:       document.getElementById('f_product_category').value,
+      payment_method:         document.getElementById('f_payment_method').value,
+      locality:               document.getElementById('f_locality').value,
+    };
+
+    const btn = document.querySelector('[onclick="runPredict()"]');
+    btn.disabled = true; btn.textContent = 'Predicting…';
+
+    const resultDiv = document.getElementById('predResult');
+    resultDiv.style.display = 'block';
+    resultDiv.innerHTML = '<span style="color:var(--muted);font-size:13px;">Running model…</span>';
+
+    try {
+      const res  = await fetch('/predict', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+      const data = await res.json();
+
+      if (data.error) { throw new Error(data.error); }
+
+      const isCancelled = data.prediction === 1;
+      const color = isCancelled ? 'var(--danger)' : 'var(--accent2)';
+      const icon  = isCancelled ? '⚠️' : '✅';
+      const prob  = data.probability ?? '—';
+
+      // Risk colour for probability bar
+      const barColor = prob >= 60 ? 'var(--danger)' : prob >= 35 ? 'var(--warn)' : 'var(--accent2)';
+
+      resultDiv.innerHTML = `
+        <div style="display:inline-flex;align-items:center;gap:16px;background:var(--bg3);border:1px solid ${color};border-radius:14px;padding:16px 22px;flex-wrap:wrap;">
+          <span style="font-size:28px;">${icon}</span>
+          <div>
+            <div style="font-size:18px;font-weight:700;color:${color};">${data.result}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">Model confidence</div>
+            <div style="margin-top:6px;width:200px;height:6px;background:var(--bg);border-radius:3px;overflow:hidden;">
+              <div style="width:${prob}%;height:100%;background:${barColor};border-radius:3px;transition:width 0.8s ease;"></div>
+            </div>
+            <div style="font-size:12px;color:${barColor};margin-top:4px;font-weight:600;">${prob}% cancellation probability</div>
+          </div>
+        </div>`;
+    } catch(e) {
+      resultDiv.innerHTML = '<span style="color:var(--danger);font-size:13px;">⚠ ' + (e.message || 'Could not connect. Make sure Flask is running.') + '</span>';
+    } finally {
+      btn.disabled = false; btn.textContent = '⚡ Predict';
+    }
+  }  </script>
+</main>
+
+<footer>OrderPulse Analytics &nbsp;·&nbsp; Hyderabad, Telangana &nbsp;·&nbsp; Jan – Apr 2026 &nbsp;·&nbsp; 300 orders analysed</footer>
+
+<script>
+const BLUE='#4f8ef7',GREEN='#34d399',RED='#f87171',AMBER='#fbbf24',PURPLE='#a78bfa',TEAL='#2dd4bf',CORAL='#fb7185',GRAY='#6b7280';
+const gridC='rgba(255,255,255,0.05)',labelC='#6b7280';
+const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},animation:{duration:800}};
+Chart.defaults.color=labelC; Chart.defaults.borderColor=gridC;
+
+new Chart(document.getElementById('statusChart'),{
+  type:'doughnut',
+  data:{labels:['Delivered','Cancelled','In Transit','Returned'],datasets:[{data:[195,53,35,17],backgroundColor:[GREEN,RED,BLUE,AMBER],borderWidth:3,borderColor:'#141720',hoverBorderColor:'#1c2030'}]},
+  options:{...base,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.label+': '+c.raw+' orders'}}}}
+});
+
+new Chart(document.getElementById('paymentChart'),{
+  type:'doughnut',
+  data:{labels:['UPI','Cash on Delivery','Credit Card','Debit Card','Net Banking','Wallet'],datasets:[{data:[134,62,48,32,18,6],backgroundColor:[BLUE,GREEN,PURPLE,AMBER,TEAL,CORAL],borderWidth:3,borderColor:'#141720'}]},
+  options:{...base,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.label+': '+c.raw+' orders'}}}}
+});
+
+const cats=['Electronics','Appliances','Home & Kitchen','Baby Care','Beauty & PC','Fashion','Mobile Acc.','Pharmacy','Books','Groceries'];
+const catAmt=[697355,392859,154551,83486,104814,88216,68876,65566,37152,30157];
+const catLoss=[156511,79036,35469,22344,16839,18523,9519,5956,7337,3834];
+new Chart(document.getElementById('categoryChart'),{
+  type:'bar',
+  data:{labels:cats,datasets:[
+    {label:'Order amount',data:catAmt,backgroundColor:'rgba(79,142,247,0.25)',borderColor:BLUE,borderWidth:1.5,borderRadius:4},
+    {label:'Revenue loss',data:catLoss,backgroundColor:'rgba(248,113,113,0.25)',borderColor:RED,borderWidth:1.5,borderRadius:4}
+  ]},
+  options:{...base,scales:{
+    x:{ticks:{color:labelC,font:{size:11},maxRotation:30},grid:{color:gridC}},
+    y:{ticks:{color:labelC,font:{size:11},callback:v=>'₹'+Math.round(v/1000)+'k'},grid:{color:gridC}}
+  },plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ₹${c.raw.toLocaleString('en-IN')}`}}}}
+});
+
+new Chart(document.getElementById('segmentChart'),{
+  type:'bar',
+  data:{labels:['Premium','Corporate','Regular','New'],datasets:[{data:[20.0,17.4,17.2,17.0],backgroundColor:[RED,AMBER,CORAL,PURPLE],borderRadius:4,borderWidth:0}]},
+  options:{...base,scales:{
+    x:{ticks:{color:labelC,font:{size:11}},grid:{color:gridC}},
+    y:{ticks:{color:labelC,callback:v=>v+'%'},grid:{color:gridC},max:30}
+  },plugins:{tooltip:{callbacks:{label:c=>` ${c.raw.toFixed(1)}% cancellation rate`}}}}
+});
+
+new Chart(document.getElementById('channelChart'),{
+  type:'bar',
+  data:{labels:['Website','Marketplace','App'],datasets:[{data:[18.3,18.0,17.3],backgroundColor:[RED,AMBER,GREEN],borderRadius:4,borderWidth:0}]},
+  options:{...base,scales:{
+    x:{ticks:{color:labelC,font:{size:11}},grid:{color:gridC}},
+    y:{ticks:{color:labelC,callback:v=>v+'%'},grid:{color:gridC},max:30}
+  }}
+});
+
+new Chart(document.getElementById('pmtCancelChart'),{
+  type:'bar',
+  data:{labels:['Debit Card','Cash on Del.','UPI','Net Banking','Credit Card','Wallet'],datasets:[{data:[21.9,21.0,17.2,16.7,14.6,0.0],backgroundColor:[AMBER,CORAL,BLUE,TEAL,PURPLE,GREEN],borderRadius:4,borderWidth:0}]},
+  options:{...base,scales:{
+    x:{ticks:{color:labelC,font:{size:10},maxRotation:30},grid:{color:gridC}},
+    y:{ticks:{color:labelC,callback:v=>v+'%'},grid:{color:gridC},max:30}
+  }}
+});
+
+const reasons=[
+  {label:'Payment issue',count:8,color:TEAL},
+  {label:'Address not serviceable',count:7,color:RED},
+  {label:'Price found lower elsewhere',count:6,color:CORAL},
+  {label:'Out of stock',count:6,color:AMBER},
+  {label:'No response at delivery confirmation',count:6,color:GRAY},
+  {label:'Duplicate order',count:6,color:PURPLE},
+  {label:'High delivery ETA',count:5,color:PURPLE},
+  {label:'Customer changed mind',count:5,color:BLUE},
+  {label:'Wrong item selected',count:4,color:GREEN},
+];
+const rb=document.getElementById('reasonBars');
+const maxCount=8;
+reasons.forEach(r=>{
+  rb.innerHTML+=`<div class="reason-row">
+    <div class="reason-label">${r.label}</div>
+    <div class="reason-track"><div class="reason-fill" style="width:${(r.count/maxCount)*100}%;background:${r.color}"></div></div>
+    <div class="reason-count">${r.count}</div>
+  </div>`;
+});
+
+new Chart(document.getElementById('monthChart'),{
+  type:'line',
+  data:{
+    labels:['Jan','Feb','Mar','Apr'],
+    datasets:[
+      {label:'Total orders',data:[90,72,87,51],borderColor:BLUE,backgroundColor:'rgba(79,142,247,0.1)',fill:true,tension:0.3,pointRadius:5,pointBackgroundColor:BLUE},
+      {label:'Cancelled',data:[12,13,14,14],borderColor:RED,backgroundColor:'rgba(248,113,113,0.1)',fill:true,tension:0.3,pointRadius:5,pointBackgroundColor:RED,borderDash:[5,3]}
+    ]
+  },
+  options:{...base,scales:{
+    x:{ticks:{color:labelC},grid:{color:gridC}},
+    y:{ticks:{color:labelC,stepSize:10},grid:{color:gridC},min:0,max:100}
+  },plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false}}}
+});
+
+new Chart(document.getElementById('monthRevChart'),{
+  type:'bar',
+  data:{
+    labels:['Jan','Feb','Mar','Apr'],
+    datasets:[
+      {label:'Actual revenue',data:[379454,286488,541058,160664],backgroundColor:'rgba(52,211,153,0.3)',borderColor:GREEN,borderWidth:1.5,borderRadius:4},
+      {label:'Revenue loss',data:[50733,92633,139207,72796],backgroundColor:'rgba(248,113,113,0.3)',borderColor:RED,borderWidth:1.5,borderRadius:4}
+    ]
+  },
+  options:{...base,scales:{
+    x:{ticks:{color:labelC},grid:{color:gridC}},
+    y:{ticks:{color:labelC,callback:v=>'₹'+Math.round(v/1000)+'k'},grid:{color:gridC}}
+  },plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ₹${c.raw.toLocaleString('en-IN')}`}}}}
+});
+
+const localities=['Secunderabad','Manikonda','LB Nagar','Narsingi','HITEC City','Madhapur','Ameerpet','Nallagandla','Dilsukhnagar','Banjara Hills','Kukatpally','Gachibowli','Financial District','Miyapur','Jubilee Hills','Kondapur','Uppal','Begumpet'];
+const localityCounts=[22,22,21,20,19,18,18,17,17,17,16,15,15,14,14,13,11,11];
+new Chart(document.getElementById('localityChart'),{
+  type:'bar',
+  data:{labels:localities,datasets:[{data:localityCounts,backgroundColor:BLUE,borderRadius:4,borderWidth:0}]},
+  options:{...base,indexAxis:'y',scales:{
+    x:{ticks:{color:labelC,stepSize:2},grid:{color:gridC}},
+    y:{ticks:{color:labelC,font:{size:11}},grid:{color:gridC}}
+  }}
+});
+
+const statusClass={Delivered:'delivered',Cancelled:'cancelled','In Transit':'transit',Returned:'returned'};
+
+const orders=[["HYDORD0001", "2026-03-23", "Kondapur", "App", "New", "Home & Kitchen", "UPI", 9069.55, "Delivered", "\u2014"], ["HYDORD0002", "2026-01-05", "Gachibowli", "App", "New", "Pharmacy", "Cash on Delivery", 2557.09, "Cancelled", "Address not serviceable"], ["HYDORD0003", "2026-04-14", "Gachibowli", "App", "Premium", "Fashion", "Credit Card", 6243.28, "Cancelled", "Duplicate order"], ["HYDORD0004", "2026-02-15", "Manikonda", "App", "Regular", "Groceries", "Credit Card", 1050.29, "Delivered", "\u2014"], ["HYDORD0005", "2026-03-21", "Manikonda", "App", "Regular", "Electronics", "UPI", 4731.58, "Delivered", "\u2014"], ["HYDORD0006", "2026-02-28", "Manikonda", "App", "New", "Mobile Accessories", "UPI", 3004.15, "Returned", "\u2014"], ["HYDORD0007", "2026-03-23", "Dilsukhnagar", "Website", "New", "Mobile Accessories", "Debit Card", 386.43, "Returned", "\u2014"], ["HYDORD0008", "2026-03-14", "Secunderabad", "Marketplace", "New", "Books", "UPI", 623.81, "Delivered", "\u2014"], ["HYDORD0009", "2026-02-24", "Nallagandla", "App", "Regular", "Fashion", "Cash on Delivery", 1157.89, "Delivered", "\u2014"], ["HYDORD0010", "2026-02-19", "Nallagandla", "Marketplace", "Regular", "Books", "Cash on Delivery", 218.37, "Delivered", "\u2014"], ["HYDORD0011", "2026-02-13", "Kondapur", "Marketplace", "Regular", "Fashion", "UPI", 2080.33, "Delivered", "\u2014"], ["HYDORD0012", "2026-02-08", "Uppal", "App", "Regular", "Fashion", "UPI", 6034.6, "Delivered", "\u2014"], ["HYDORD0013", "2026-01-15", "Manikonda", "App", "Premium", "Home & Kitchen", "UPI", 1589.95, "Delivered", "\u2014"], ["HYDORD0014", "2026-03-10", "Kukatpally", "App", "New", "Books", "Net Banking", 1170.55, "Delivered", "\u2014"], ["HYDORD0015", "2026-02-21", "Manikonda", "App", "Regular", "Appliances", "UPI", 2309.03, "Cancelled", "Customer changed mind"], ["HYDORD0016", "2026-01-30", "HITEC City", "App", "Corporate", "Mobile Accessories", "UPI", 1160.51, "Returned", "\u2014"], ["HYDORD0017", "2026-02-22", "Banjara Hills", "App", "New", "Beauty & Personal Care", "UPI", 554.6, "Delivered", "\u2014"], ["HYDORD0018", "2026-02-13", "Kondapur", "App", "New", "Pharmacy", "Cash on Delivery", 1892.33, "Delivered", "\u2014"], ["HYDORD0019", "2026-04-20", "Dilsukhnagar", "Marketplace", "New", "Appliances", "Debit Card", 22338.44, "Delivered", "\u2014"], ["HYDORD0020", "2026-01-28", "Nallagandla", "Marketplace", "Corporate", "Fashion", "UPI", 5204.42, "Delivered", "\u2014"], ["HYDORD0021", "2026-04-04", "Dilsukhnagar", "App", "Regular", "Books", "UPI", 1126.69, "Delivered", "\u2014"], ["HYDORD0022", "2026-01-08", "Madhapur", "App", "Regular", "Appliances", "Net Banking", 14089.45, "Delivered", "\u2014"], ["HYDORD0023", "2026-03-28", "Jubilee Hills", "Website", "Regular", "Baby Care", "UPI", 3137.85, "Delivered", "\u2014"], ["HYDORD0024", "2026-01-27", "Secunderabad", "Website", "New", "Beauty & Personal Care", "UPI", 4666.39, "Delivered", "\u2014"], ["HYDORD0025", "2026-03-14", "Kondapur", "App", "New", "Pharmacy", "Cash on Delivery", 494.21, "Returned", "\u2014"], ["HYDORD0026", "2026-03-11", "Ameerpet", "Website", "Regular", "Appliances", "UPI", 17854.01, "Cancelled", "Duplicate order"], ["HYDORD0027", "2026-04-06", "Dilsukhnagar", "Website", "New", "Home & Kitchen", "Cash on Delivery", 7866.89, "Cancelled", "Customer changed mind"], ["HYDORD0028", "2026-01-12", "Financial District", "Website", "Premium", "Groceries", "UPI", 834.62, "Delivered", "\u2014"], ["HYDORD0029", "2026-01-15", "HITEC City", "Marketplace", "Corporate", "Fashion", "Cash on Delivery", 1388.56, "In Transit", "\u2014"], ["HYDORD0030", "2026-04-12", "Madhapur", "Website", "Corporate", "Pharmacy", "Credit Card", 2237.59, "Delivered", "\u2014"], ["HYDORD0031", "2026-01-31", "Miyapur", "App", "Corporate", "Fashion", "Debit Card", 2493.11, "In Transit", "\u2014"], ["HYDORD0032", "2026-04-11", "Kondapur", "App", "Regular", "Groceries", "Debit Card", 1201.56, "In Transit", "\u2014"], ["HYDORD0033", "2026-03-26", "Banjara Hills", "Marketplace", "Regular", "Home & Kitchen", "Debit Card", 7948.74, "Delivered", "\u2014"], ["HYDORD0034", "2026-01-15", "Begumpet", "Website", "New", "Home & Kitchen", "UPI", 9586.64, "Delivered", "\u2014"], ["HYDORD0035", "2026-03-15", "Banjara Hills", "Marketplace", "New", "Beauty & Personal Care", "UPI", 3681.32, "Delivered", "\u2014"], ["HYDORD0036", "2026-03-27", "Secunderabad", "App", "Regular", "Electronics", "Credit Card", 18039.91, "Delivered", "\u2014"], ["HYDORD0037", "2026-01-25", "Financial District", "Marketplace", "Regular", "Beauty & Personal Care", "Credit Card", 1714.46, "In Transit", "\u2014"], ["HYDORD0038", "2026-02-25", "Secunderabad", "App", "Regular", "Books", "Credit Card", 1735.73, "Delivered", "\u2014"], ["HYDORD0039", "2026-03-26", "Secunderabad", "App", "New", "Pharmacy", "Credit Card", 336.71, "Delivered", "\u2014"], ["HYDORD0040", "2026-04-09", "HITEC City", "Website", "Regular", "Baby Care", "UPI", 1972.5, "Delivered", "\u2014"], ["HYDORD0041", "2026-01-29", "Miyapur", "App", "Premium", "Appliances", "Cash on Delivery", 4736.88, "Delivered", "\u2014"], ["HYDORD0042", "2026-03-13", "Secunderabad", "Website", "Corporate", "Books", "Cash on Delivery", 1528.91, "Delivered", "\u2014"], ["HYDORD0043", "2026-04-06", "LB Nagar", "App", "Regular", "Pharmacy", "Debit Card", 1970.32, "Delivered", "\u2014"], ["HYDORD0044", "2026-04-02", "Ameerpet", "App", "New", "Mobile Accessories", "UPI", 1232.86, "Cancelled", "Price found lower elsewhere"], ["HYDORD0045", "2026-02-12", "Dilsukhnagar", "App", "Regular", "Groceries", "UPI", 1430.55, "Delivered", "\u2014"], ["HYDORD0046", "2026-02-15", "Ameerpet", "Website", "Premium", "Beauty & Personal Care", "Cash on Delivery", 4519.71, "Returned", "\u2014"], ["HYDORD0047", "2026-02-19", "Secunderabad", "Marketplace", "Regular", "Beauty & Personal Care", "Credit Card", 4909.39, "Delivered", "\u2014"], ["HYDORD0048", "2026-03-26", "Gachibowli", "App", "New", "Beauty & Personal Care", "UPI", 2081.79, "In Transit", "\u2014"], ["HYDORD0049", "2026-04-08", "Nallagandla", "App", "New", "Beauty & Personal Care", "UPI", 2835.27, "Delivered", "\u2014"], ["HYDORD0050", "2026-04-10", "Madhapur", "App", "Premium", "Pharmacy", "UPI", 698.08, "Delivered", "\u2014"], ["HYDORD0051", "2026-02-02", "Manikonda", "Website", "New", "Baby Care", "Wallet", 1439.04, "Delivered", "\u2014"], ["HYDORD0052", "2026-02-09", "Nallagandla", "Website", "Regular", "Pharmacy", "UPI", 611.75, "Delivered", "\u2014"], ["HYDORD0053", "2026-03-14", "Madhapur", "App", "Regular", "Beauty & Personal Care", "Credit Card", 359.47, "Cancelled", "High delivery ETA"], ["HYDORD0054", "2026-03-23", "Narsingi", "App", "Premium", "Beauty & Personal Care", "UPI", 3194.79, "Delivered", "\u2014"], ["HYDORD0055", "2026-04-04", "Begumpet", "App", "Regular", "Pharmacy", "Debit Card", 1115.72, "In Transit", "\u2014"], ["HYDORD0056", "2026-03-05", "Secunderabad", "App", "New", "Pharmacy", "UPI", 2366.35, "Delivered", "\u2014"], ["HYDORD0057", "2026-01-25", "HITEC City", "Website", "New", "Beauty & Personal Care", "Cash on Delivery", 3335.74, "Delivered", "\u2014"], ["HYDORD0058", "2026-01-12", "Ameerpet", "Website", "New", "Pharmacy", "UPI", 2134.77, "Delivered", "\u2014"], ["HYDORD0059", "2026-02-28", "Begumpet", "App", "Regular", "Pharmacy", "UPI", 2152.32, "In Transit", "\u2014"], ["HYDORD0060", "2026-03-03", "Begumpet", "Marketplace", "Premium", "Appliances", "Cash on Delivery", 8969.16, "In Transit", "\u2014"], ["HYDORD0061", "2026-04-01", "Dilsukhnagar", "App", "New", "Groceries", "Wallet", 583.62, "Delivered", "\u2014"], ["HYDORD0062", "2026-03-15", "Ameerpet", "Marketplace", "Regular", "Books", "UPI", 1578.76, "Delivered", "\u2014"], ["HYDORD0063", "2026-01-10", "Madhapur", "App", "New", "Baby Care", "Net Banking", 4061.19, "Delivered", "\u2014"], ["HYDORD0064", "2026-02-18", "Narsingi", "Marketplace", "Corporate", "Home & Kitchen", "Debit Card", 7717.61, "Delivered", "\u2014"], ["HYDORD0065", "2026-02-03", "HITEC City", "App", "New", "Fashion", "Cash on Delivery", 4636.23, "Cancelled", "Address not serviceable"], ["HYDORD0066", "2026-04-01", "Ameerpet", "App", "Premium", "Books", "UPI", 1466.0, "Cancelled", "Out of stock"], ["HYDORD0067", "2026-03-24", "Kukatpally", "App", "Corporate", "Fashion", "UPI", 4993.75, "Cancelled", "Address not serviceable"], ["HYDORD0068", "2026-03-31", "Nallagandla", "App", "Corporate", "Appliances", "Cash on Delivery", 23324.03, "Cancelled", "Out of stock"], ["HYDORD0069", "2026-03-28", "Gachibowli", "Website", "Corporate", "Home & Kitchen", "Cash on Delivery", 6564.29, "Cancelled", "Price found lower elsewhere"], ["HYDORD0070", "2026-03-23", "LB Nagar", "App", "Corporate", "Books", "UPI", 1572.37, "Delivered", "\u2014"], ["HYDORD0071", "2026-02-06", "Nallagandla", "App", "Premium", "Appliances", "UPI", 4605.3, "Delivered", "\u2014"], ["HYDORD0072", "2026-03-11", "Narsingi", "Website", "Regular", "Pharmacy", "Cash on Delivery", 1819.25, "In Transit", "\u2014"], ["HYDORD0073", "2026-01-17", "Ameerpet", "Marketplace", "Regular", "Books", "UPI", 582.88, "Delivered", "\u2014"], ["HYDORD0074", "2026-03-12", "Financial District", "App", "New", "Electronics", "Cash on Delivery", 21684.21, "In Transit", "\u2014"], ["HYDORD0075", "2026-03-03", "LB Nagar", "App", "New", "Appliances", "UPI", 19860.28, "In Transit", "\u2014"], ["HYDORD0076", "2026-04-12", "Financial District", "App", "Regular", "Appliances", "UPI", 22066.92, "Delivered", "\u2014"], ["HYDORD0077", "2026-03-03", "Manikonda", "Marketplace", "Regular", "Appliances", "UPI", 25534.75, "Returned", "\u2014"], ["HYDORD0078", "2026-01-06", "Secunderabad", "Website", "Premium", "Beauty & Personal Care", "UPI", 4909.85, "Cancelled", "High delivery ETA"], ["HYDORD0079", "2026-01-13", "Narsingi", "App", "New", "Books", "UPI", 1751.93, "Delivered", "\u2014"], ["HYDORD0080", "2026-02-03", "Secunderabad", "Marketplace", "Regular", "Beauty & Personal Care", "Cash on Delivery", 4338.91, "Delivered", "\u2014"], ["HYDORD0081", "2026-04-08", "LB Nagar", "App", "Premium", "Groceries", "Cash on Delivery", 881.65, "Delivered", "\u2014"], ["HYDORD0082", "2026-01-13", "Kondapur", "App", "Regular", "Home & Kitchen", "Debit Card", 4015.06, "Cancelled", "No response at delivery confirmation"], ["HYDORD0083", "2026-02-22", "Miyapur", "App", "New", "Electronics", "Cash on Delivery", 21655.52, "Delivered", "\u2014"], ["HYDORD0084", "2026-02-02", "Narsingi", "App", "New", "Groceries", "Debit Card", 1361.21, "Delivered", "\u2014"], ["HYDORD0085", "2026-03-17", "Ameerpet", "App", "Regular", "Beauty & Personal Care", "Credit Card", 4997.06, "In Transit", "\u2014"], ["HYDORD0086", "2026-03-15", "Manikonda", "Marketplace", "Regular", "Home & Kitchen", "UPI", 791.51, "Delivered", "\u2014"], ["HYDORD0087", "2026-02-06", "Jubilee Hills", "App", "Regular", "Mobile Accessories", "UPI", 3461.2, "Delivered", "\u2014"], ["HYDORD0088", "2026-03-24", "Madhapur", "App", "Regular", "Books", "UPI", 1655.4, "Cancelled", "Payment issue"], ["HYDORD0089", "2026-04-11", "Dilsukhnagar", "Marketplace", "Premium", "Mobile Accessories", "Cash on Delivery", 1342.12, "Delivered", "\u2014"], ["HYDORD0090", "2026-02-13", "Kondapur", "Marketplace", "Regular", "Electronics", "UPI", 30830.78, "Cancelled", "Price found lower elsewhere"], ["HYDORD0091", "2026-01-02", "Begumpet", "Website", "Regular", "Books", "UPI", 809.64, "Delivered", "\u2014"], ["HYDORD0092", "2026-03-02", "Gachibowli", "Website", "Regular", "Appliances", "UPI", 17176.77, "Delivered", "\u2014"], ["HYDORD0093", "2026-01-15", "Kukatpally", "App", "New", "Groceries", "UPI", 1991.43, "Delivered", "\u2014"], ["HYDORD0094", "2026-03-27", "Dilsukhnagar", "Website", "Regular", "Fashion", "Debit Card", 4193.91, "Delivered", "\u2014"], ["HYDORD0095", "2026-01-28", "Narsingi", "App", "Regular", "Pharmacy", "Debit Card", 2182.85, "Delivered", "\u2014"], ["HYDORD0096", "2026-01-25", "Kondapur", "App", "Corporate", "Books", "UPI", 1753.75, "In Transit", "\u2014"], ["HYDORD0097", "2026-01-17", "Banjara Hills", "App", "New", "Appliances", "UPI", 9751.14, "In Transit", "\u2014"], ["HYDORD0098", "2026-01-19", "Kukatpally", "Marketplace", "Regular", "Fashion", "UPI", 2649.45, "Cancelled", "Address not serviceable"], ["HYDORD0099", "2026-01-07", "Kukatpally", "App", "Premium", "Appliances", "UPI", 10561.34, "Delivered", "\u2014"], ["HYDORD0100", "2026-03-20", "Madhapur", "Website", "Premium", "Appliances", "UPI", 25965.8, "Delivered", "\u2014"], ["HYDORD0101", "2026-03-04", "Narsingi", "App", "New", "Electronics", "UPI", 26784.86, "Delivered", "\u2014"], ["HYDORD0102", "2026-03-09", "Ameerpet", "Website", "Regular", "Baby Care", "UPI", 4703.84, "Delivered", "\u2014"], ["HYDORD0103", "2026-01-30", "Financial District", "Website", "Regular", "Books", "UPI", 700.04, "Delivered", "\u2014"], ["HYDORD0104", "2026-03-29", "LB Nagar", "App", "New", "Electronics", "UPI", 34376.66, "Delivered", "\u2014"], ["HYDORD0105", "2026-02-22", "Manikonda", "Website", "Premium", "Beauty & Personal Care", "Debit Card", 3121.93, "Delivered", "\u2014"], ["HYDORD0106", "2026-01-28", "Kukatpally", "App", "Regular", "Pharmacy", "Debit Card", 657.84, "Delivered", "\u2014"], ["HYDORD0107", "2026-04-19", "Dilsukhnagar", "Website", "Corporate", "Baby Care", "Cash on Delivery", 6528.41, "Cancelled", "Address not serviceable"], ["HYDORD0108", "2026-02-13", "Manikonda", "App", "New", "Fashion", "Cash on Delivery", 4299.03, "Delivered", "\u2014"], ["HYDORD0109", "2026-01-28", "Nallagandla", "App", "Regular", "Mobile Accessories", "UPI", 4250.98, "Returned", "\u2014"], ["HYDORD0110", "2026-01-07", "HITEC City", "App", "New", "Beauty & Personal Care", "Cash on Delivery", 3848.23, "In Transit", "\u2014"], ["HYDORD0111", "2026-02-06", "LB Nagar", "App", "Regular", "Home & Kitchen", "UPI", 786.86, "Delivered", "\u2014"], ["HYDORD0112", "2026-04-08", "Begumpet", "Website", "Regular", "Electronics", "UPI", 16898.4, "Cancelled", "Customer changed mind"], ["HYDORD0113", "2026-02-25", "Gachibowli", "App", "Regular", "Electronics", "Debit Card", 30234.71, "Cancelled", "Customer changed mind"], ["HYDORD0114", "2026-02-11", "Miyapur", "Website", "Premium", "Baby Care", "Cash on Delivery", 3254.13, "Delivered", "\u2014"], ["HYDORD0115", "2026-02-21", "Uppal", "App", "New", "Home & Kitchen", "Credit Card", 1563.09, "Delivered", "\u2014"], ["HYDORD0116", "2026-02-14", "Manikonda", "App", "Premium", "Fashion", "UPI", 4114.39, "Delivered", "\u2014"], ["HYDORD0117", "2026-03-22", "LB Nagar", "App", "Regular", "Baby Care", "Credit Card", 4103.87, "Cancelled", "Duplicate order"], ["HYDORD0118", "2026-03-02", "Narsingi", "App", "Regular", "Home & Kitchen", "Cash on Delivery", 5917.69, "In Transit", "\u2014"], ["HYDORD0119", "2026-02-06", "HITEC City", "App", "Regular", "Electronics", "Cash on Delivery", 23949.81, "Delivered", "\u2014"], ["HYDORD0120", "2026-03-15", "Banjara Hills", "Marketplace", "Regular", "Books", "Cash on Delivery", 1497.55, "Delivered", "\u2014"], ["HYDORD0121", "2026-01-23", "Madhapur", "App", "New", "Books", "Wallet", 782.24, "In Transit", "\u2014"], ["HYDORD0122", "2026-02-13", "Madhapur", "App", "Premium", "Mobile Accessories", "UPI", 1457.62, "Cancelled", "Payment issue"], ["HYDORD0123", "2026-02-14", "Ameerpet", "Website", "Corporate", "Beauty & Personal Care", "UPI", 2926.93, "Delivered", "\u2014"], ["HYDORD0124", "2026-04-17", "Uppal", "App", "New", "Beauty & Personal Care", "Cash on Delivery", 4770.5, "Cancelled", "Payment issue"], ["HYDORD0125", "2026-01-20", "HITEC City", "App", "Regular", "Electronics", "Cash on Delivery", 22824.53, "Delivered", "\u2014"], ["HYDORD0126", "2026-01-20", "Miyapur", "App", "New", "Baby Care", "Credit Card", 3082.21, "Delivered", "\u2014"], ["HYDORD0127", "2026-04-07", "Narsingi", "Website", "New", "Pharmacy", "UPI", 3214.65, "Delivered", "\u2014"], ["HYDORD0128", "2026-02-06", "Nallagandla", "Website", "Regular", "Beauty & Personal Care", "Wallet", 950.47, "Delivered", "\u2014"], ["HYDORD0129", "2026-02-17", "Dilsukhnagar", "App", "Corporate", "Appliances", "Debit Card", 8401.55, "Cancelled", "Out of stock"], ["HYDORD0130", "2026-04-15", "Narsingi", "App", "Corporate", "Groceries", "UPI", 1064.41, "In Transit", "\u2014"], ["HYDORD0131", "2026-02-10", "Kondapur", "App", "Premium", "Mobile Accessories", "Credit Card", 3776.49, "Delivered", "\u2014"], ["HYDORD0132", "2026-01-01", "HITEC City", "App", "New", "Pharmacy", "Debit Card", 2123.59, "In Transit", "\u2014"], ["HYDORD0133", "2026-01-16", "Madhapur", "App", "New", "Baby Care", "UPI", 4318.31, "Delivered", "\u2014"], ["HYDORD0134", "2026-02-07", "Financial District", "App", "New", "Mobile Accessories", "UPI", 613.86, "Delivered", "\u2014"], ["HYDORD0135", "2026-03-11", "Uppal", "App", "Premium", "Appliances", "Cash on Delivery", 17183.23, "Delivered", "\u2014"], ["HYDORD0136", "2026-02-15", "HITEC City", "Website", "Regular", "Electronics", "Credit Card", 3295.6, "Delivered", "\u2014"], ["HYDORD0137", "2026-03-29", "Narsingi", "Website", "Corporate", "Books", "Cash on Delivery", 1441.9, "In Transit", "\u2014"], ["HYDORD0138", "2026-01-06", "Banjara Hills", "App", "Corporate", "Mobile Accessories", "Net Banking", 2557.88, "Delivered", "\u2014"], ["HYDORD0139", "2026-01-25", "Ameerpet", "App", "Regular", "Groceries", "Debit Card", 1030.84, "Delivered", "\u2014"], ["HYDORD0140", "2026-02-19", "Secunderabad", "App", "Corporate", "Books", "Credit Card", 626.75, "Cancelled", "Payment issue"], ["HYDORD0141", "2026-03-11", "Ameerpet", "App", "Regular", "Electronics", "UPI", 30565.35, "In Transit", "\u2014"], ["HYDORD0142", "2026-01-06", "Manikonda", "Marketplace", "Regular", "Beauty & Personal Care", "UPI", 652.69, "Delivered", "\u2014"], ["HYDORD0143", "2026-04-06", "Miyapur", "Website", "Corporate", "Fashion", "Debit Card", 1257.38, "Delivered", "\u2014"], ["HYDORD0144", "2026-03-14", "Madhapur", "App", "Regular", "Books", "Net Banking", 1118.27, "Delivered", "\u2014"], ["HYDORD0145", "2026-03-25", "Begumpet", "App", "New", "Electronics", "UPI", 38498.47, "Delivered", "\u2014"], ["HYDORD0146", "2026-04-01", "Narsingi", "Marketplace", "New", "Baby Care", "UPI", 1165.54, "Cancelled", "Wrong item selected"], ["HYDORD0147", "2026-01-12", "Secunderabad", "App", "Regular", "Electronics", "Cash on Delivery", 7878.96, "Delivered", "\u2014"], ["HYDORD0148", "2026-01-16", "Banjara Hills", "App", "Premium", "Pharmacy", "Credit Card", 1559.63, "Delivered", "\u2014"], ["HYDORD0149", "2026-01-12", "HITEC City", "Website", "Regular", "Books", "Cash on Delivery", 318.0, "Delivered", "\u2014"], ["HYDORD0150", "2026-03-29", "Uppal", "App", "Regular", "Appliances", "Cash on Delivery", 12269.36, "Delivered", "\u2014"], ["HYDORD0151", "2026-02-08", "Miyapur", "Marketplace", "New", "Pharmacy", "UPI", 3253.06, "Delivered", "\u2014"], ["HYDORD0152", "2026-03-12", "Begumpet", "App", "New", "Home & Kitchen", "Cash on Delivery", 7387.44, "Delivered", "\u2014"], ["HYDORD0153", "2026-04-03", "Secunderabad", "Marketplace", "Premium", "Baby Care", "UPI", 6657.84, "Delivered", "\u2014"], ["HYDORD0154", "2026-02-23", "Gachibowli", "Marketplace", "Regular", "Appliances", "UPI", 21273.45, "Delivered", "\u2014"], ["HYDORD0155", "2026-03-30", "Madhapur", "App", "New", "Beauty & Personal Care", "Cash on Delivery", 1769.14, "Delivered", "\u2014"], ["HYDORD0156", "2026-01-17", "Manikonda", "App", "Regular", "Electronics", "UPI", 11540.71, "Delivered", "\u2014"], ["HYDORD0157", "2026-02-19", "Financial District", "Marketplace", "New", "Fashion", "Credit Card", 1639.0, "Delivered", "\u2014"], ["HYDORD0158", "2026-03-01", "LB Nagar", "Marketplace", "Premium", "Books", "UPI", 1746.7, "Cancelled", "Address not serviceable"], ["HYDORD0159", "2026-03-05", "LB Nagar", "App", "Regular", "Groceries", "Debit Card", 1695.89, "Cancelled", "Customer changed mind"], ["HYDORD0160", "2026-03-14", "Dilsukhnagar", "App", "New", "Appliances", "UPI", 15106.54, "Delivered", "\u2014"], ["HYDORD0161", "2026-02-20", "Manikonda", "App", "Premium", "Mobile Accessories", "Cash on Delivery", 2810.47, "Cancelled", "Payment issue"], ["HYDORD0162", "2026-04-02", "Secunderabad", "Website", "Premium", "Appliances", "UPI", 9736.77, "Delivered", "\u2014"], ["HYDORD0163", "2026-03-20", "Ameerpet", "App", "Regular", "Appliances", "Debit Card", 9054.93, "Delivered", "\u2014"], ["HYDORD0164", "2026-01-15", "Financial District", "App", "Regular", "Groceries", "Cash on Delivery", 2148.31, "Delivered", "\u2014"], ["HYDORD0165", "2026-01-22", "Uppal", "App", "Regular", "Baby Care", "Credit Card", 1960.61, "Cancelled", "High delivery ETA"], ["HYDORD0166", "2026-02-23", "Kukatpally", "Website", "Regular", "Pharmacy", "UPI", 3348.5, "Delivered", "\u2014"], ["HYDORD0167", "2026-03-13", "Secunderabad", "App", "Corporate", "Books", "Cash on Delivery", 1659.4, "Delivered", "\u2014"], ["HYDORD0168", "2026-04-03", "Begumpet", "App", "Regular", "Pharmacy", "Net Banking", 3592.27, "Delivered", "\u2014"], ["HYDORD0169", "2026-03-30", "LB Nagar", "Marketplace", "Regular", "Mobile Accessories", "Cash on Delivery", 1473.1, "Delivered", "\u2014"], ["HYDORD0170", "2026-02-20", "Manikonda", "App", "Corporate", "Fashion", "UPI", 2578.18, "Delivered", "\u2014"], ["HYDORD0171", "2026-01-28", "Banjara Hills", "Website", "Premium", "Home & Kitchen", "Net Banking", 7657.15, "Cancelled", "No response at delivery confirmation"], ["HYDORD0172", "2026-01-29", "Jubilee Hills", "App", "New", "Beauty & Personal Care", "UPI", 946.1, "Delivered", "\u2014"], ["HYDORD0173", "2026-03-02", "LB Nagar", "Website", "Regular", "Home & Kitchen", "UPI", 1710.91, "Delivered", "\u2014"], ["HYDORD0174", "2026-01-23", "Financial District", "App", "Corporate", "Fashion", "Net Banking", 5227.76, "Delivered", "\u2014"], ["HYDORD0175", "2026-01-02", "Ameerpet", "App", "Regular", "Electronics", "Net Banking", 27473.15, "Delivered", "\u2014"], ["HYDORD0176", "2026-03-01", "Begumpet", "Website", "New", "Electronics", "UPI", 30603.23, "Delivered", "\u2014"], ["HYDORD0177", "2026-03-14", "Banjara Hills", "App", "New", "Beauty & Personal Care", "Debit Card", 3445.5, "Delivered", "\u2014"], ["HYDORD0178", "2026-02-01", "Gachibowli", "App", "New", "Pharmacy", "UPI", 2317.74, "Delivered", "\u2014"], ["HYDORD0179", "2026-03-30", "Jubilee Hills", "App", "New", "Electronics", "Cash on Delivery", 38885.79, "Delivered", "\u2014"], ["HYDORD0180", "2026-02-07", "Manikonda", "App", "Regular", "Pharmacy", "Net Banking", 3760.37, "Delivered", "\u2014"], ["HYDORD0181", "2026-03-02", "Dilsukhnagar", "Website", "Premium", "Pharmacy", "Credit Card", 3045.17, "Delivered", "\u2014"], ["HYDORD0182", "2026-02-16", "HITEC City", "App", "Corporate", "Electronics", "UPI", 24694.42, "Delivered", "\u2014"], ["HYDORD0183", "2026-03-08", "Narsingi", "App", "New", "Pharmacy", "Credit Card", 1831.46, "Cancelled", "Price found lower elsewhere"], ["HYDORD0184", "2026-02-28", "Madhapur", "App", "Regular", "Home & Kitchen", "Credit Card", 9127.59, "Delivered", "\u2014"], ["HYDORD0185", "2026-03-31", "HITEC City", "App", "Regular", "Groceries", "Net Banking", 408.71, "Delivered", "\u2014"], ["HYDORD0186", "2026-04-09", "Financial District", "Marketplace", "Regular", "Beauty & Personal Care", "UPI", 677.17, "Cancelled", "No response at delivery confirmation"], ["HYDORD0187", "2026-02-20", "Uppal", "Website", "New", "Pharmacy", "Debit Card", 1893.66, "Delivered", "\u2014"], ["HYDORD0188", "2026-04-16", "Jubilee Hills", "App", "New", "Mobile Accessories", "UPI", 3503.33, "Delivered", "\u2014"], ["HYDORD0189", "2026-01-03", "Jubilee Hills", "App", "New", "Electronics", "Cash on Delivery", 36824.6, "In Transit", "\u2014"], ["HYDORD0190", "2026-01-30", "Dilsukhnagar", "Marketplace", "New", "Groceries", "UPI", 2045.33, "In Transit", "\u2014"], ["HYDORD0191", "2026-01-19", "Uppal", "App", "New", "Home & Kitchen", "UPI", 9007.9, "Delivered", "\u2014"], ["HYDORD0192", "2026-01-07", "Manikonda", "App", "Corporate", "Beauty & Personal Care", "Credit Card", 1001.32, "Delivered", "\u2014"], ["HYDORD0193", "2026-03-02", "Jubilee Hills", "App", "Premium", "Home & Kitchen", "Debit Card", 1351.15, "Delivered", "\u2014"], ["HYDORD0194", "2026-01-18", "Nallagandla", "App", "New", "Pharmacy", "UPI", 1567.33, "Cancelled", "Price found lower elsewhere"], ["HYDORD0195", "2026-03-28", "Madhapur", "Website", "Premium", "Pharmacy", "Credit Card", 1020.41, "Delivered", "\u2014"], ["HYDORD0196", "2026-01-02", "Banjara Hills", "Website", "Corporate", "Electronics", "Credit Card", 29672.86, "Delivered", "\u2014"], ["HYDORD0197", "2026-03-12", "Secunderabad", "Website", "Premium", "Beauty & Personal Care", "Cash on Delivery", 1990.33, "Cancelled", "Wrong item selected"], ["HYDORD0198", "2026-04-08", "Secunderabad", "App", "Corporate", "Mobile Accessories", "UPI", 3400.32, "Delivered", "\u2014"], ["HYDORD0199", "2026-03-16", "Financial District", "App", "Regular", "Pharmacy", "UPI", 2022.52, "Delivered", "\u2014"], ["HYDORD0200", "2026-03-04", "LB Nagar", "Website", "Regular", "Mobile Accessories", "UPI", 4146.82, "Delivered", "\u2014"], ["HYDORD0201", "2026-04-18", "HITEC City", "App", "Corporate", "Groceries", "Credit Card", 778.15, "In Transit", "\u2014"], ["HYDORD0202", "2026-02-28", "Manikonda", "Website", "New", "Baby Care", "Net Banking", 3889.21, "Cancelled", "Address not serviceable"], ["HYDORD0203", "2026-03-10", "Ameerpet", "Marketplace", "New", "Beauty & Personal Care", "Credit Card", 752.68, "Returned", "\u2014"], ["HYDORD0204", "2026-04-15", "Manikonda", "Marketplace", "New", "Beauty & Personal Care", "UPI", 1443.08, "Delivered", "\u2014"], ["HYDORD0205", "2026-04-19", "HITEC City", "App", "Regular", "Groceries", "UPI", 453.81, "Returned", "\u2014"], ["HYDORD0206", "2026-03-24", "Secunderabad", "Marketplace", "Regular", "Electronics", "Debit Card", 38001.55, "Cancelled", "Duplicate order"], ["HYDORD0207", "2026-03-29", "Begumpet", "App", "Corporate", "Baby Care", "Cash on Delivery", 454.13, "Delivered", "\u2014"], ["HYDORD0208", "2026-04-02", "Nallagandla", "App", "Corporate", "Home & Kitchen", "UPI", 5097.47, "Delivered", "\u2014"], ["HYDORD0209", "2026-04-05", "Kukatpally", "Marketplace", "Premium", "Electronics", "Cash on Delivery", 19202.07, "Delivered", "\u2014"], ["HYDORD0210", "2026-03-20", "Nallagandla", "App", "Corporate", "Mobile Accessories", "UPI", 2335.06, "Delivered", "\u2014"], ["HYDORD0211", "2026-03-29", "Nallagandla", "App", "New", "Baby Care", "UPI", 2132.01, "Delivered", "\u2014"], ["HYDORD0212", "2026-02-10", "Manikonda", "App", "New", "Groceries", "Net Banking", 539.13, "Delivered", "\u2014"], ["HYDORD0213", "2026-03-13", "Dilsukhnagar", "App", "Regular", "Electronics", "UPI", 25720.77, "Cancelled", "Price found lower elsewhere"], ["HYDORD0214", "2026-02-19", "HITEC City", "Marketplace", "Premium", "Appliances", "Debit Card", 5903.91, "Returned", "\u2014"], ["HYDORD0215", "2026-03-05", "Kukatpally", "App", "New", "Beauty & Personal Care", "UPI", 1997.29, "Delivered", "\u2014"], ["HYDORD0216", "2026-01-26", "Narsingi", "App", "New", "Home & Kitchen", "UPI", 4992.76, "In Transit", "\u2014"], ["HYDORD0217", "2026-04-15", "Kukatpally", "App", "Regular", "Baby Care", "Net Banking", 6764.42, "Delivered", "\u2014"], ["HYDORD0218", "2026-03-23", "LB Nagar", "App", "Corporate", "Pharmacy", "UPI", 1545.81, "Delivered", "\u2014"], ["HYDORD0219", "2026-03-12", "Gachibowli", "App", "Corporate", "Books", "Net Banking", 1530.05, "Delivered", "\u2014"], ["HYDORD0220", "2026-01-18", "Ameerpet", "Website", "New", "Fashion", "Credit Card", 6444.2, "Delivered", "\u2014"], ["HYDORD0221", "2026-03-30", "Financial District", "Website", "Regular", "Mobile Accessories", "Credit Card", 4136.21, "Delivered", "\u2014"], ["HYDORD0222", "2026-02-15", "Miyapur", "Website", "Regular", "Groceries", "Cash on Delivery", 2138.6, "Cancelled", "Duplicate order"], ["HYDORD0223", "2026-02-03", "Jubilee Hills", "Website", "Regular", "Appliances", "Cash on Delivery", 10853.69, "In Transit", "\u2014"], ["HYDORD0224", "2026-01-04", "LB Nagar", "App", "New", "Beauty & Personal Care", "Net Banking", 3731.71, "In Transit", "\u2014"], ["HYDORD0225", "2026-04-11", "Banjara Hills", "App", "Regular", "Mobile Accessories", "Cash on Delivery", 1605.37, "Delivered", "\u2014"], ["HYDORD0226", "2026-01-15", "Gachibowli", "App", "Premium", "Electronics", "Credit Card", 11378.47, "Delivered", "\u2014"], ["HYDORD0227", "2026-02-24", "Narsingi", "App", "New", "Beauty & Personal Care", "Cash on Delivery", 2159.24, "Delivered", "\u2014"], ["HYDORD0228", "2026-02-19", "Gachibowli", "Website", "Premium", "Pharmacy", "UPI", 2299.59, "Delivered", "\u2014"], ["HYDORD0229", "2026-01-26", "Narsingi", "Website", "New", "Books", "Cash on Delivery", 1178.09, "Returned", "\u2014"], ["HYDORD0230", "2026-01-23", "Ameerpet", "App", "Corporate", "Baby Care", "UPI", 2380.78, "Delivered", "\u2014"], ["HYDORD0231", "2026-03-07", "Nallagandla", "App", "Regular", "Fashion", "Cash on Delivery", 3724.28, "Delivered", "\u2014"], ["HYDORD0232", "2026-01-18", "Miyapur", "Marketplace", "Regular", "Books", "Cash on Delivery", 975.37, "Delivered", "\u2014"], ["HYDORD0233", "2026-03-06", "LB Nagar", "Marketplace", "Regular", "Books", "UPI", 332.27, "Delivered", "\u2014"], ["HYDORD0234", "2026-02-05", "Jubilee Hills", "App", "Regular", "Fashion", "Credit Card", 3471.88, "In Transit", "\u2014"], ["HYDORD0235", "2026-03-11", "Manikonda", "App", "Regular", "Groceries", "Credit Card", 1136.54, "Delivered", "\u2014"], ["HYDORD0236", "2026-01-05", "Narsingi", "Marketplace", "New", "Electronics", "UPI", 11096.32, "Cancelled", "Payment issue"], ["HYDORD0237", "2026-04-11", "Banjara Hills", "App", "Premium", "Groceries", "Cash on Delivery", 661.5, "Delivered", "\u2014"], ["HYDORD0238", "2026-04-20", "Uppal", "Website", "Corporate", "Electronics", "UPI", 3901.08, "Delivered", "\u2014"], ["HYDORD0239", "2026-01-17", "Jubilee Hills", "Website", "New", "Mobile Accessories", "Debit Card", 2330.2, "In Transit", "\u2014"], ["HYDORD0240", "2026-01-10", "HITEC City", "Marketplace", "Regular", "Home & Kitchen", "Credit Card", 6214.9, "Delivered", "\u2014"], ["HYDORD0241", "2026-02-28", "Manikonda", "Marketplace", "Premium", "Appliances", "UPI", 13772.1, "Delivered", "\u2014"], ["HYDORD0242", "2026-03-15", "Kukatpally", "Marketplace", "Regular", "Books", "Credit Card", 273.51, "Returned", "\u2014"], ["HYDORD0243", "2026-02-26", "Narsingi", "Website", "New", "Beauty & Personal Care", "UPI", 3354.99, "Cancelled", "High delivery ETA"], ["HYDORD0244", "2026-02-02", "HITEC City", "Website", "Regular", "Fashion", "UPI", 5031.39, "Delivered", "\u2014"], ["HYDORD0245", "2026-01-01", "Banjara Hills", "App", "Regular", "Fashion", "Cash on Delivery", 548.38, "Delivered", "\u2014"], ["HYDORD0246", "2026-02-24", "Kukatpally", "Website", "Regular", "Pharmacy", "UPI", 1362.4, "Delivered", "\u2014"], ["HYDORD0247", "2026-04-15", "Kukatpally", "App", "Regular", "Fashion", "UPI", 1484.7, "Delivered", "\u2014"], ["HYDORD0248", "2026-01-20", "Financial District", "App", "Regular", "Books", "Debit Card", 1403.91, "Delivered", "\u2014"], ["HYDORD0249", "2026-02-10", "Kukatpally", "Website", "New", "Electronics", "UPI", 13039.29, "Returned", "\u2014"], ["HYDORD0250", "2026-01-25", "Nallagandla", "Website", "Regular", "Groceries", "Credit Card", 1063.89, "Delivered", "\u2014"], ["HYDORD0251", "2026-01-10", "Uppal", "Marketplace", "Corporate", "Groceries", "Wallet", 1942.51, "Delivered", "\u2014"], ["HYDORD0252", "2026-01-23", "LB Nagar", "App", "Corporate", "Electronics", "UPI", 3112.99, "Delivered", "\u2014"], ["HYDORD0253", "2026-03-22", "Uppal", "App", "Premium", "Beauty & Personal Care", "Credit Card", 3195.42, "Delivered", "\u2014"], ["HYDORD0254", "2026-03-07", "Banjara Hills", "App", "Corporate", "Fashion", "Cash on Delivery", 5507.16, "Delivered", "\u2014"], ["HYDORD0255", "2026-04-04", "Jubilee Hills", "App", "New", "Electronics", "Net Banking", 3728.66, "Cancelled", "Payment issue"], ["HYDORD0256", "2026-03-31", "Gachibowli", "Website", "New", "Mobile Accessories", "Cash on Delivery", 959.59, "Delivered", "\u2014"], ["HYDORD0257", "2026-01-16", "Gachibowli", "App", "Regular", "Beauty & Personal Care", "UPI", 3010.26, "Delivered", "\u2014"], ["HYDORD0258", "2026-02-16", "Madhapur", "App", "Regular", "Baby Care", "UPI", 6296.88, "Delivered", "\u2014"], ["HYDORD0259", "2026-01-01", "Madhapur", "App", "Premium", "Groceries", "UPI", 627.66, "Returned", "\u2014"], ["HYDORD0260", "2026-04-03", "Secunderabad", "App", "New", "Electronics", "Cash on Delivery", 3633.22, "Delivered", "\u2014"], ["HYDORD0261", "2026-01-09", "Narsingi", "App", "Premium", "Home & Kitchen", "UPI", 2967.58, "Delivered", "\u2014"], ["HYDORD0262", "2026-03-17", "LB Nagar", "App", "Corporate", "Pharmacy", "Credit Card", 784.51, "In Transit", "\u2014"], ["HYDORD0263", "2026-02-14", "Gachibowli", "App", "Corporate", "Groceries", "Credit Card", 918.89, "Delivered", "\u2014"], ["HYDORD0264", "2026-01-08", "Kukatpally", "App", "Premium", "Electronics", "UPI", 18228.8, "Delivered", "\u2014"], ["HYDORD0265", "2026-01-11", "Kondapur", "App", "Regular", "Beauty & Personal Care", "UPI", 4831.83, "In Transit", "\u2014"], ["HYDORD0266", "2026-02-10", "Nallagandla", "App", "Premium", "Mobile Accessories", "UPI", 1111.53, "Cancelled", "Wrong item selected"], ["HYDORD0267", "2026-03-01", "Secunderabad", "Website", "Regular", "Appliances", "UPI", 13012.99, "Returned", "\u2014"], ["HYDORD0268", "2026-04-16", "Madhapur", "Website", "New", "Mobile Accessories", "UPI", 1934.04, "In Transit", "\u2014"], ["HYDORD0269", "2026-01-23", "Gachibowli", "App", "Corporate", "Books", "Cash on Delivery", 363.05, "Cancelled", "Out of stock"], ["HYDORD0270", "2026-01-17", "Banjara Hills", "Marketplace", "Premium", "Mobile Accessories", "Credit Card", 2741.0, "Delivered", "\u2014"], ["HYDORD0271", "2026-01-26", "Narsingi", "Marketplace", "Premium", "Electronics", "Debit Card", 3229.2, "Returned", "\u2014"], ["HYDORD0272", "2026-04-16", "Nallagandla", "App", "Regular", "Beauty & Personal Care", "Credit Card", 1179.61, "Delivered", "\u2014"], ["HYDORD0273", "2026-01-05", "Jubilee Hills", "App", "Regular", "Books", "UPI", 647.64, "Cancelled", "No response at delivery confirmation"], ["HYDORD0274", "2026-02-01", "Dilsukhnagar", "App", "Premium", "Beauty & Personal Care", "Credit Card", 2577.99, "Returned", "\u2014"], ["HYDORD0275", "2026-03-18", "Jubilee Hills", "Marketplace", "New", "Home & Kitchen", "UPI", 9365.32, "Cancelled", "Out of stock"], ["HYDORD0276", "2026-02-04", "Dilsukhnagar", "Marketplace", "Premium", "Groceries", "Credit Card", 2167.93, "Delivered", "\u2014"], ["HYDORD0277", "2026-04-19", "Miyapur", "Website", "New", "Baby Care", "UPI", 4283.89, "Delivered", "\u2014"], ["HYDORD0278", "2026-01-25", "LB Nagar", "App", "Regular", "Fashion", "Cash on Delivery", 1812.85, "In Transit", "\u2014"], ["HYDORD0279", "2026-03-20", "Banjara Hills", "Marketplace", "Premium", "Mobile Accessories", "Credit Card", 1625.25, "Delivered", "\u2014"], ["HYDORD0280", "2026-01-19", "Kondapur", "App", "Premium", "Mobile Accessories", "Wallet", 1931.28, "In Transit", "\u2014"], ["HYDORD0281", "2026-01-18", "Miyapur", "Marketplace", "Premium", "Beauty & Personal Care", "Credit Card", 1118.75, "Delivered", "\u2014"], ["HYDORD0282", "2026-04-15", "Miyapur", "Website", "Regular", "Home & Kitchen", "UPI", 11420.29, "In Transit", "\u2014"], ["HYDORD0283", "2026-02-10", "Jubilee Hills", "App", "Regular", "Electronics", "Net Banking", 11138.83, "Delivered", "\u2014"], ["HYDORD0284", "2026-01-12", "Secunderabad", "Website", "Regular", "Home & Kitchen", "UPI", 9593.33, "Delivered", "\u2014"], ["HYDORD0285", "2026-04-04", "Financial District", "App", "Corporate", "Beauty & Personal Care", "Cash on Delivery", 776.71, "Cancelled", "Duplicate order"], ["HYDORD0286", "2026-04-13", "Madhapur", "App", "Regular", "Mobile Accessories", "UPI", 4023.71, "Delivered", "\u2014"], ["HYDORD0287", "2026-01-12", "Secunderabad", "Website", "Regular", "Baby Care", "Debit Card", 4696.67, "Cancelled", "High delivery ETA"], ["HYDORD0288", "2026-01-27", "Banjara Hills", "Website", "Regular", "Appliances", "Credit Card", 8612.86, "Cancelled", "No response at delivery confirmation"], ["HYDORD0289", "2026-04-18", "LB Nagar", "App", "New", "Mobile Accessories", "UPI", 2906.64, "Cancelled", "Out of stock"], ["HYDORD0290", "2026-01-22", "Ameerpet", "App", "Corporate", "Books", "Debit Card", 982.55, "Delivered", "\u2014"], ["HYDORD0291", "2026-02-19", "Miyapur", "App", "Regular", "Beauty & Personal Care", "UPI", 2485.77, "Delivered", "\u2014"], ["HYDORD0292", "2026-01-20", "Kondapur", "App", "New", "Mobile Accessories", "Credit Card", 1216.93, "Delivered", "\u2014"], ["HYDORD0293", "2026-02-23", "Dilsukhnagar", "App", "Regular", "Books", "Cash on Delivery", 831.69, "Cancelled", "Wrong item selected"], ["HYDORD0294", "2026-01-23", "Miyapur", "App", "Corporate", "Pharmacy", "UPI", 1795.65, "Delivered", "\u2014"], ["HYDORD0295", "2026-04-04", "HITEC City", "App", "New", "Appliances", "UPI", 12887.4, "Cancelled", "Payment issue"], ["HYDORD0296", "2026-01-19", "Kondapur", "Website", "Corporate", "Baby Care", "Credit Card", 6202.9, "Delivered", "\u2014"], ["HYDORD0297", "2026-03-04", "LB Nagar", "Website", "New", "Home & Kitchen", "UPI", 5239.43, "Delivered", "\u2014"], ["HYDORD0298", "2026-01-07", "LB Nagar", "Website", "Corporate", "Mobile Accessories", "UPI", 1441.47, "Delivered", "\u2014"], ["HYDORD0299", "2026-01-30", "Kukatpally", "App", "Regular", "Books", "Credit Card", 1167.97, "Delivered", "\u2014"], ["HYDORD0300", "2026-04-16", "Financial District", "Marketplace", "Premium", "Appliances", "Debit Card", 5647.13, "Cancelled", "No response at delivery confirmation"]];
+const tbody=document.getElementById('orderTable');
+orders.forEach(o=>{
+  const cls=statusClass[o[8]]||'';
+  tbody.innerHTML+=`<tr>
+    <td style="font-family:monospace;font-size:11px;color:var(--muted)">${o[0]}</td>
+    <td>${o[1]}</td><td>${o[2]}</td><td>${o[3]}</td><td>${o[4]}</td>
+    <td>${o[5]}</td><td>${o[6]}</td>
+    <td style="text-align:right">₹${o[7].toLocaleString('en-IN')}</td>
+    <td><span class="pill ${cls}">${o[8]}</span></td>
+    <td style="color:var(--muted);font-size:11px">${o[9]}</td>
+  </tr>`;
+});
+</script>
+</body></html>
